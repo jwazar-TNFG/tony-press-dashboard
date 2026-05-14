@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tony Press Cases Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border-radius: 12px;
+            border: 1px solid #475569;
+        }
+        h1 {
+            font-size: 2rem;
+            color: #f8fafc;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+        .filters {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #1e293b;
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .filter-group label {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        select, input {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            min-width: 150px;
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        .quick-views {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        .quick-btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .quick-btn.primary {
+            background: #3b82f6;
+            color: white;
+        }
+        .quick-btn.primary:hover {
+            background: #2563eb;
+        }
+        .quick-btn.secondary {
+            background: #334155;
+            color: #e2e8f0;
+        }
+        .quick-btn.secondary:hover {
+            background: #475569;
+        }
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            text-align: center;
+        }
+        .stat-card.cor {
+            border-color: #22c55e;
+            background: linear-gradient(135deg, #1e293b 0%, #14532d 100%);
+        }
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+        .stat-card.cor .stat-number {
+            color: #22c55e;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .section-title {
+            font-size: 1.3rem;
+            color: #f8fafc;
+        }
+        .tables-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 900px) {
+            .tables-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .state-list {
+            background: #1e293b;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            overflow: hidden;
+        }
+        .state-item {
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .state-item:hover {
+            background: #334155;
+        }
+        .state-item.active {
+            background: #3b82f6;
+        }
+        .state-item:last-child {
+            border-bottom: none;
+        }
+        .state-name {
+            font-weight: 500;
+        }
+        .state-count {
+            background: #475569;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+        .state-item.active .state-count {
+            background: rgba(255,255,255,0.2);
+        }
+        .cases-table-container {
+            background: #1e293b;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            overflow: hidden;
+        }
+        .cases-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .cases-table th {
+            background: #334155;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #f8fafc;
+            position: sticky;
+            top: 0;
+        }
+        .cases-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #334155;
+        }
+        .cases-table tr:hover {
+            background: #334155;
+        }
+        .cases-table tr.cor-case {
+            background: rgba(34, 197, 94, 0.1);
+        }
+        .cases-table tr.cor-case:hover {
+            background: rgba(34, 197, 94, 0.2);
+        }
+        .cor-badge {
+            background: #22c55e;
+            color: #0f172a;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .tx-location {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .status-badge.locked-down {
+            background: #22c55e;
+            color: #0f172a;
+        }
+        .status-badge.came-in {
+            background: #3b82f6;
+            color: white;
+        }
+        .status-badge.dropped {
+            background: #ef4444;
+            color: white;
+        }
+        .status-badge.new-lead {
+            background: #f59e0b;
+            color: #0f172a;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+        .table-scroll {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .fl-highlight {
+            color: #f59e0b;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏢 Tony Press Cases Dashboard</h1>
+            <p class="subtitle">Case tracking by state and medical affiliate</p>
+        </header>
+
+        <div class="filters">
+            <div class="filter-group">
+                <label>Month</label>
+                <select id="monthFilter">
+                    <option value="2026-01">January 2026</option>
+                    <option value="2026-02">February 2026</option>
+                    <option value="2026-03">March 2026</option>
+                    <option value="2026-04">April 2026</option>
+                    <option value="2026-05" selected>May 2026</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Date Range</label>
+                <input type="date" id="startDate" value="2026-05-01">
+            </div>
+            <div class="filter-group">
+                <label>&nbsp;</label>
+                <input type="date" id="endDate" value="2026-05-14">
+            </div>
+            <div class="quick-views">
+                <button class="quick-btn secondary" onclick="setQuickView('ytd')">YTD</button>
+                <button class="quick-btn secondary" onclick="setQuickView('q1')">Q1</button>
+                <button class="quick-btn secondary" onclick="setQuickView('q2')">Q2</button>
+                <button class="quick-btn secondary" onclick="setQuickView('thisMonth')">This Month</button>
+                <button class="quick-btn secondary" onclick="setQuickView('lastMonth')">Last Month</button>
+                <button class="quick-btn primary" onclick="loadData()">🔍 Search</button>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-number" id="totalCases">-</div>
+                <div class="stat-label">Total Cases</div>
+            </div>
+            <div class="stat-card cor">
+                <div class="stat-number" id="corCases">-</div>
+                <div class="stat-label">COR Cases</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="flCases">-</div>
+                <div class="stat-label">Florida Cases</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="corPercent">-</div>
+                <div class="stat-label">COR % (FL)</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="tables-grid">
+                <div class="state-list" id="stateList">
+                    <div class="loading">Loading states...</div>
+                </div>
+                <div class="cases-table-container">
+                    <div class="table-scroll">
+                        <table class="cases-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Client Name</th>
+                                    <th>State</th>
+                                    <th>Medical Affiliate</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="casesBody">
+                                <tr><td colspan="5" class="loading">Select a date range and click Search</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://ymhhdipaplhzxpfhrunp.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InltaGhkaXBhcGxoenhwZmhydW5wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzc0MDY2NzAsImV4cCI6MjA1Mjk4MjY3MH0.xASq9OkKTE_EULq5V_6pRbnt0e3OPLwOhHbxzdsQJ3Y';
+        
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        let allCases = [];
+        let selectedState = 'ALL';
+
+        function setQuickView(view) {
+            const now = new Date();
+            let start, end;
+            
+            switch(view) {
+                case 'ytd':
+                    start = '2026-01-01';
+                    end = now.toISOString().split('T')[0];
+                    break;
+                case 'q1':
+                    start = '2026-01-01';
+                    end = '2026-03-31';
+                    break;
+                case 'q2':
+                    start = '2026-04-01';
+                    end = '2026-06-30';
+                    break;
+                case 'thisMonth':
+                    start = '2026-05-01';
+                    end = '2026-05-31';
+                    break;
+                case 'lastMonth':
+                    start = '2026-04-01';
+                    end = '2026-04-30';
+                    break;
+            }
+            
+            document.getElementById('startDate').value = start;
+            document.getElementById('endDate').value = end;
+            loadData();
+        }
+
+        document.getElementById('monthFilter').addEventListener('change', function() {
+            const month = this.value;
+            const [year, m] = month.split('-');
+            const lastDay = new Date(year, m, 0).getDate();
+            document.getElementById('startDate').value = `${month}-01`;
+            document.getElementById('endDate').value = `${month}-${lastDay}`;
+            loadData();
+        });
+
+        async function loadData() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            
+            document.getElementById('casesBody').innerHTML = '<tr><td colspan="5" class="loading">Loading...</td></tr>';
+            document.getElementById('stateList').innerHTML = '<div class="loading">Loading...</div>';
+
+            try {
+                const { data, error } = await supabase
+                    .from('leads')
+                    .select('name, dateCreated, accidentState, txLocation, leadStatus')
+                    .eq('submitterName', 'Tony Press Accidente Inc')
+                    .gte('dateCreated', startDate)
+                    .lte('dateCreated', endDate)
+                    .order('dateCreated', { ascending: false });
+
+                if (error) throw error;
+
+                allCases = data || [];
+                updateStats();
+                renderStateList();
+                renderCases();
+            } catch (err) {
+                console.error('Error loading data:', err);
+                document.getElementById('casesBody').innerHTML = '<tr><td colspan="5" class="loading">Error loading data</td></tr>';
+            }
+        }
+
+        function updateStats() {
+            const total = allCases.length;
+            const flCases = allCases.filter(c => c.accidentState === 'FL');
+            const corCases = allCases.filter(c => c.txLocation && c.txLocation.includes('COR'));
+            const flCorCases = flCases.filter(c => c.txLocation && c.txLocation.includes('COR'));
+            
+            document.getElementById('totalCases').textContent = total;
+            document.getElementById('corCases').textContent = corCases.length;
+            document.getElementById('flCases').textContent = flCases.length;
+            document.getElementById('corPercent').textContent = flCases.length > 0 
+                ? Math.round((flCorCases.length / flCases.length) * 100) + '%' 
+                : '-';
+        }
+
+        function renderStateList() {
+            const stateCounts = {};
+            allCases.forEach(c => {
+                const state = c.accidentState || 'Unknown';
+                stateCounts[state] = (stateCounts[state] || 0) + 1;
+            });
+
+            const sorted = Object.entries(stateCounts).sort((a, b) => b[1] - a[1]);
+            
+            let html = `<div class="state-item ${selectedState === 'ALL' ? 'active' : ''}" onclick="filterByState('ALL')">
+                <span class="state-name">All States</span>
+                <span class="state-count">${allCases.length}</span>
+            </div>`;
+            
+            sorted.forEach(([state, count]) => {
+                const isFL = state === 'FL';
+                html += `<div class="state-item ${selectedState === state ? 'active' : ''}" onclick="filterByState('${state}')">
+                    <span class="state-name ${isFL ? 'fl-highlight' : ''}">${state}</span>
+                    <span class="state-count">${count}</span>
+                </div>`;
+            });
+
+            document.getElementById('stateList').innerHTML = html;
+        }
+
+        function filterByState(state) {
+            selectedState = state;
+            renderStateList();
+            renderCases();
+        }
+
+        function renderCases() {
+            let filtered = selectedState === 'ALL' 
+                ? allCases 
+                : allCases.filter(c => c.accidentState === selectedState);
+
+            if (filtered.length === 0) {
+                document.getElementById('casesBody').innerHTML = '<tr><td colspan="5" class="loading">No cases found</td></tr>';
+                return;
+            }
+
+            const showTxLocation = selectedState === 'FL' || selectedState === 'ALL';
+
+            let html = '';
+            filtered.forEach(c => {
+                const isCor = c.txLocation && c.txLocation.includes('COR');
+                const isFL = c.accidentState === 'FL';
+                const rowClass = isCor ? 'cor-case' : '';
+                
+                let statusClass = '';
+                const status = c.leadStatus || '';
+                if (status.includes('Locked')) statusClass = 'locked-down';
+                else if (status.includes('Came In')) statusClass = 'came-in';
+                else if (status.includes('Drop')) statusClass = 'dropped';
+                else if (status.includes('New')) statusClass = 'new-lead';
+
+                let txDisplay = '-';
+                if (isFL && c.txLocation) {
+                    txDisplay = isCor 
+                        ? `<span class="cor-badge">COR</span> ${c.txLocation}`
+                        : c.txLocation;
+                }
+
+                html += `<tr class="${rowClass}">
+                    <td>${c.dateCreated || '-'}</td>
+                    <td>${c.name || '-'}</td>
+                    <td>${c.accidentState || '-'}</td>
+                    <td class="tx-location">${txDisplay}</td>
+                    <td><span class="status-badge ${statusClass}">${status}</span></td>
+                </tr>`;
+            });
+
+            document.getElementById('casesBody').innerHTML = html;
+        }
+
+        // Load initial data
+        loadData();
+    </script>
+</body>
+</html>
