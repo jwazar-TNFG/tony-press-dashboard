@@ -413,7 +413,7 @@
         function updateStats() {
             const data = selectedState === 'ALL' ? filteredData : filteredData.filter(c => c.accidentState === selectedState);
             const total = data.length;
-            const flCases = data.filter(c => c.accidentState === 'FL');
+            const flCases = data.filter(c => c.accidentState === 'FL' || c.accidentState === 'Florida');
             const corCases = data.filter(c => c.txLocation && c.txLocation.includes('COR'));
             const flCorCases = flCases.filter(c => c.txLocation && c.txLocation.includes('COR'));
             const lockedDown = data.filter(c => c.leadStatus && c.leadStatus.includes('Locked'));
@@ -442,7 +442,7 @@
             </div>`;
 
             sorted.forEach(([state, count]) => {
-                const isFL = state === 'FL';
+                const isFL = state === 'FL' || state === 'Florida';
                 html += `<div class="state-item ${selectedState === state ? 'active' : ''}" onclick="filterByState('${state}')">
                     <span class="state-name ${isFL ? 'fl-highlight' : ''}">${state}</span>
                     <span class="state-count">${count.toLocaleString()}</span>
@@ -475,7 +475,7 @@
             let html = '';
             data.forEach(c => {
                 const isCor = c.txLocation && c.txLocation.includes('COR');
-                const isFL = c.accidentState === 'FL';
+                const isFL = c.accidentState === 'FL' || c.accidentState === 'Florida';
                 const rowClass = isCor ? 'cor-case' : '';
 
                 let statusClass = '';
